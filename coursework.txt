@@ -1,0 +1,188 @@
+School of Computer Science: assessment brief
+Module title
+Module code
+Assignment title
+Assignment
+ type
+and description
+Rationale
+Guidance
+Weighting
+Submission
+ dead-
+line
+Learning outcomes
+assessed
+Module lead
+Networks
+XJCO2221
+Coursework
+Programming assignment in Java
+Design and develop client and multi-threaded server ap-
+plications in Java to solve a specified problem
+Detailed guidance provided later in this document
+30%
+10pm, Wednesday 6th May, 2026
+Design, implement and test network protocols and ap-
+plications.
+David Head
+1
+1. Assignment guidance
+For this coursework, you will implement client and server applications for a simple
+online system that allows users to sign–up to one of a number of lists. The number of
+lists, and the maximum number of members for each list, is specified when the server
+is launched. The client can then request information about the current totals, the
+members of a specified list, and request to add a name to a specified list.
+This coursework specification is for school Unix machines only, including the remote
+access feng-linux.leeds.ac.uk. We cannot guarantee it will work on any other
+environment.
+2. Assessment tasks
+To get started, download the file cwk.zip from Minerva and unarchive it using unzip
+cwk.zip. You should have a directory cwk containing the following files and subdirec-
+tories:
+cwk --- client --- Client.java
+|
+-- server --- Server.java
+Empty class files for the client and server have been provided. Do not change the
+names of these files, as we will assume these file and class names when assessing.
+You are free to add additional .java files to the client and server directories but
+your submission must work when the procedure described below is followed.
+The requirements for the server application are as follows:
+• Accept the number of lists, and the maximum number of members per list, as
+command line arguments when launched. All lists should be empty initially.
+• The server should immediately quit with an error message for less than two options.
+• Otherwise, it should run continuously.
+• Use an Executor to manage a fixed thread-pool with 20 connections.
+• Store the members of each list, where each member is represented by a single
+String.
+• Return information about the lists, and attempt to add new members to a list,
+when requested by a client (see below).
+• Create the file log.txt on the server directory and log every valid client request,
+with one line per request, in the following format:
+date|time|client IP address|request
+where request is one of list, join, or totals. Do not add other rows (e.g.
+headers, blank lines) to the log file.
+Note that you must create the log file, not overwrite or append an existing file. Any
+log.txt file in your submission will be deleted at the start of the assessment.
+The requirements for the client application are as follows:
+• Accept one of the following commands as command line arguments, and performs
+the stated task in conjunction with the server:
+2
+• totals: Displays the number of lists, the maximum per list, and the current
+number of members of each list.
+• list n: Display every member in the given list, one member per line.
+• join n name: Attempt to add a member name to list n, and return to the
+user Success if this was successful, or Failed if not.
+• For the join command, full names with spaces should be enclosed in quotes so
+that they are parsed as a single String; see examples below.
+• Quits after completing any one command.
+Your server application should listen to the port number 8888. Both the client and the
+server should run on the same host, i.e. with hostname localhost.
+Lists are indexed by number starting from 1; so if there are 3 lists, the client should
+reference them as lists 1, 2 and 3, not 0, 1 and 2.
+All communication between the client and server must use sockets. Your solution must
+use TCP, but other details of the communication protocol between the server and the
+clients are not specified. You are free to devise any protocol you wish, provided the
+requirements are met.
+Neither the client nor the server should expect interaction from the user once they are
+executed. In particular, instructions to the Client application must be via command
+line arguments. In the case of an invalid input, your client application should quit with
+a meaningful error message.
+Example session
+Suppose you want 3 lists, each with a maximum of 2 members. Then you would cd to
+cwk/server and launch the server using
+> java Server 3 2
+Now in another tab or shell, cd to cwk/client. If you execute the following commands,
+the output should be something like that shown.
+> java Client totals
+There are 3 list(s), each with a maximum size of 2.
+List 1 has 0 member(s).
+List 2 has 0 member(s).
+List 3 has 0 member(s).
+> java Client join 1 "William Haydon"
+Success.
+> java Client join 1 "Constance Sachs"
+Success.
+> java Client join 3 "Gerald Westerby"
+Success.
+> java Client join 1 "Percival Alleline"
+Failed.
+3
+> java Client list 1
+William Haydon
+Constance Sachs
+>java Client totals
+There are 3 lists with a maximum size of 2.
+List 1 has 2 member(s).
+List 2 has 0 member(s).
+List 3 has 1 member(s).
+Note your application does not need to follow exactly the same output as in this exam-
+ple, as long as the requirements above are followed.
+3. General guidance and study support
+TBD: If you have any queries about this coursework, visit the Teams page for this
+module. If your query is not resolved by previous answers, post a new message. Support
+will also be available during the timetabled lab sessions.
+You will need the material up to and including Lecture 11 to complete this coursework.
+You may like to first develop Client.java and Server.java to provide minimal func-
+tionality, following the examples covered in Lectures 7 and 8. You could then add
+another class that handles the communication with a single client. This will make
+it easier to implement the multi-threaded server using the Executor. Multi-threaded
+servers were covered in Lectures 10 and 11. You will need to use input and output
+streams; these were covered in Lecture 6.
+How you store the lists on the server is not specified — note you are not required to
+use a database — so you are free to choose whatever means you like. Java has a broad
+range of container classes which you may like to consider. For this coursework, it is
+recommended you choose whatever is the most convenient solution for you.
+Note that although you can imagine much more functionality that a real sign-up system
+should provide, such as checking the same person is not assigned to multiple lists, or
+allowing users to leave a list, the requirements above are sufficient to assess your grasp
+of networking in Java, and are all that are required for this coursework.
+4. Assessment criteria and marking process
+TBD: Your code will be checked using an autograder on Gradescope to test for func-
+tionality. Staff will then inspect your code and allocate the marks as per the provided
+mark scheme below. This includes the meaningful nature (or not) of error messages
+output by your submission.
+5. Submission requirements
+Remove all extraneous files (e.g. *.class, any IDE-related files etc.). You should then
+archive your submission as follows:
+(a) cd to the cwk directory
+(b) Type cd ..
+4
+(c) Type zip -r cwk.zip cwk
+This creates the file cwk.zip with all of your files. Make sure you included the -r
+option to zip, which archives all subdirectories recursively.
+TBD: To check your submission follows the correct format, you should first submit
+using the link Coursework: CHECK on Gradescope. Only once it passes all of the
+tests should you then submit to the actual submission portal, Coursework: FINAL.
+The following sequence of steps will be performed when we assess your submission.
+(a) Unzip the .zip file.
+(b) cd to cwk/client directory and compile all Java files: javac *.java
+(c) cd to cwk/server directory and do the same.
+(d) If there is a log.txt file on the server directory, it will be deleted.
+(e) To launch the server, cd to the cwk/server directory and type java Server 3 2
+(f) To launch a client, cd to the cwk/client directory and type e.g. java Client
+totals
+(g) Multiple clients will be launched.
+If your submission does not work when this sequence is followed, you will lose marks.
+6. Academic misconduct and plagiarism
+Academic integrity means engaging in good academic practice. This involves essential
+academic skills, such as keeping track of where you find ideas and information and
+referencing these accurately in your work.
+By submitting this assignment you are confirming that the work is a true expression
+of your own work and ideas and that you have given credit to others where their work
+has contributed to yours.
+There is a three-tier traffic light categorisation for using Gen AI in assessments. This
+assessment is amber category: AI tools can be used in an assistive role. Use comments
+in your code to declare any use of generative AI, making clear what tool was used and
+to what extent.
+Code similarity tools will be used to check for collusion, and online source code sites
+will be checked.
+7. Assessment/marking criteria grid
+This coursework will be marked out of 30.
+9 marks : Basic operation of the Server application, including use of thread pool and
+log file output.
+4 marks : Basic operation of the Client application, including meaningful error mes-
+sages.
+12 marks : Correct functionality of totals, list and join commands.
+5 marks : Sensible structure and commenting.
+Total: 30

@@ -1,0 +1,277 @@
+#!/usr/bin/python3
+
+# Imports.
+import re
+import sys
+import os
+import subprocess
+import json
+
+
+#
+# Parameters.
+#
+
+# Timeout error code for the UNIX timeout command; seems to take this wierd value.
+tOutCode = 31744
+
+# Testing locally, or in Gradescope?
+testLocal = False
+
+# Full path to the submission directory.
+submDir = ( "../specimenAnswer" if testLocal else "/autograder/submission" )
+submdir = "temp"
+
+# Full path to the output file.
+outFile = ( "results.json" if testLocal else "/autograder/results/results.json" )
+
+# Results dictionary without the tests. Needs to be understood by Gradescope when exported as a JSON file.
+result = {
+	"visibility" : "visible",
+	"std_visibility" : "visible",
+	"output" : """IMPORTANT: YOU HAVE NOT YET SUBMITTED YOUR COURSEWORK.
+	
+This autograder merely checks the format of your submission. You will still need to
+submit the version you want to be assessed to the 'Coursework: FINAL' portal.
+
+A number of basic checks will now be performed for this submission. If any of
+the tests fail, please re-read the instructions, correct your submission accordingly,
+and try again. Only submit to the 'Final Submission' pootal once all of the checks
+have been passed.
+
+Gradescope will nominally give one mark for each test. These marks are purely for
+this check - they do not apply to the coursework itself.""",
+	"tests" : []						# Expand these test below.
+}
+
+# The server process.
+serverProc = None
+
+#
+# Functions.
+#
+
+# Execute command using run(), and return dictionary with code and combined stdout and stderr (if any).
+def execute( cmdString, path=submDir, timeout=None ):
+
+	# Add the timeout to the UNIX command as well as the subprocess, as the subprocess timeout seems to get ignored on Gradescope.
+	shellCmd = ( "timeout {} {}".format(timeout,cmdString) if (timeout and not testLocal) else cmdString )
+
+	# Get a completed process using the 'run' command. Any form of timeout should leave an error code of tOutCode.
+	try:
+		cProc = subprocess.run( [shellCmd], shell=True, cwd=path, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout )
+	except subprocess.TimeoutExpired:
+		return { "code":tOutCode, "text":"Timed out after {} seconds.".format(timeout) }
+
+	# Return with a dictionary with error code and full output as normal text.
+	return { "code":cProc.returncode, "text":(cProc.stdout+cProc.stderr).decode("UTF-8") }
+
+# Save the results to the required .json file and quit.
+def saveAndQuit():
+
+	# Make sure the server process is dead.
+	try:
+		serverProc.kill()
+		serverProc.wait()
+	except:
+		pass
+
+	# Output the .json file.
+	f = open( outFile, "w" )
+	f.write( json.dumps(result,indent=4) )
+	f.close()
+
+	# Quit.
+	sys.exit(-1)
+
+# Starts from the given 'start' directory (defaults to '.') and tries to find the directory with the given file.
+# If it was not found, returns 'None'. Case sensitive.
+def findDirWithFile( fname, start="." ):
+	for root, dirs, files in os.walk( start ):
+		for file in files:
+			if file == fname:
+				return root
+
+	# If still here, it was not found.
+	return None
+
+
+
+#
+# Check format of submission.
+#
+
+
+#
+# Find client and server directories.
+#
+
+# 1(a). Try to find the directory with "Client.java".
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Client directory",
+	"output" : "Attempting to find a directory with the file 'Client.java' (case sensitive)."
+}
+
+clientDir = findDirWithFile( "Client.java", start=submDir )
+
+if clientDir == None:
+	test["output"] += "\nCould not find client directory. Please re-submit with the required directory structure."
+	result["tests"].append( test )
+	saveAndQuit()
+else:
+	test["output"] += "\nFound the client directory: {}".format(clientDir)
+	test["score"] = 1.0
+	result["tests"].append( test )
+
+# 1(b). Try to find the directory with "Server.java".
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Server directory",
+	"output" : "Attempting to find a directory with the file 'Server.java' (case sensitive)."
+}
+
+serverDir = findDirWithFile( "Server.java", start=submDir )
+
+if serverDir == None:
+	test["output"] += "\nCould not find server directory. Please re-submit with the required directory structure."
+	result["tests"].append( test )
+	saveAndQuit()
+else:
+
+	# Also check the server and client directories are not the same.
+	if serverDir == clientDir:
+		test["output"] += "\nFailed. Server files appear to be on the same directory as the client files."
+		result["tests"].append( test )
+		saveAndQuit()
+
+	# If still here, all worked.
+	test["output"] += "\nFound the server directory: {}".format(serverDir)
+	test["score"] = 1.0
+	result["tests"].append( test )
+
+
+#
+# Compile all java code.
+#
+
+# 2(a). Compile all client code.
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Compile client code",
+	"output" : "Attempting to compile all client code.\nCalling: javac *.java on {}".format(clientDir)
+}
+
+ret = execute( "javac *.java", path=clientDir )
+
+if ret["code"] != 0:
+	test["output"] += "\nFailed with code {} and message '{}'.\n".format(ret["code"],ret["text"])
+	result["tests"].append( test )
+	saveAndQuit()
+else:
+	test["output"] += "\nCompiled successfully."
+	test["score"] = 1.0
+	result["tests"].append( test )
+
+# 2(b). Compile all server code.
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Compile server code",
+	"output" : "Attempting to compile all server code.\nCalling: javac *.java on {}".format(serverDir)
+}
+
+ret = execute( "javac *.java", path=serverDir )
+
+if ret["code"] != 0:
+	test["output"] += "\nFailed with code {} and message '{}'.\n".format(ret["code"],ret["text"])
+	result["tests"].append( test )
+	saveAndQuit()
+else:
+	test["output"] += "\nCompiled successfully."
+	test["score"] = 1.0
+	result["tests"].append( test )
+
+#
+# 3. Launch the server.
+#
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Launch server",
+	"output" : "Attempting to launch the server.\nCalling 'Java Server mouse rabbit' from {}".format(serverDir)
+}
+
+try:
+	serverProc = subprocess.Popen( ["java Server mouse rabbit"], cwd=serverDir, shell=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL )
+except Exception as err:
+	test["output"] += "\nFailed. Error was:\n".format(err)
+	result["tests"].append( test )
+	saveAndQuit()
+
+# If still here, was successful.
+test["output"] += "\nAppears to have been launched succesfully."
+test["score"] = 1.0
+result["tests"].append( test )
+
+#
+# 4. Launch the client.
+#
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Launch client",
+	"output" : "Attempting to launch the client while the server is still running.\nCalling 'Java Client list' from {}".format(clientDir)
+}
+
+ret = execute( "java Client list", path=clientDir, timeout=10 )
+
+# Time out.
+if ret["code"] == tOutCode:
+	test["output"] += "\nFailed - the client process timed out. Does your code expect input from the user"
+	test["output"] += "\nother than command line arguments? (please read the instructions carefully)."
+	result["tests"].append( test )
+	saveAndQuit()
+
+# Any other error.
+if ret["code"] != 0:
+	test["output"] += "\nFailed - process returned with code {} and message {}.".format(ret["code"],ret["text"])
+	result["tests"].append( test )
+	saveAndQuit()
+
+# If still here, looks like it is working.
+test["output"] += "\nClient appears to have been executed and terminated successfully."
+test["score"] = 1.0
+result["tests"].append( test )
+
+#
+# 5. Call client with bad arguments.
+#
+test = {
+	"score" : 0.0,
+	"max_score" : 1.0,
+	"number" : "Invalid client command",
+	"output" : "Calling with an invalid command; should output an error message and quit.\nCalling 'java Client wibble' from {}".format(clientDir)
+}
+
+ret = execute( "java Client wibble", path=clientDir, timeout=10 )
+
+# Time out.
+if ret["code"] == tOutCode:
+	test["output"] += "\nFailed - the client process timed out. This probably means your"
+	test["output"] += "\nsubmission hung, rather than quit gracesfully with an error message."
+	result["tests"].append( test )
+	saveAndQuit()
+
+test["output"] += "\nClient appears to have exited gracefully."
+test["score"] = 1.0
+result["tests"].append( test )
+
+
+#
+# Ouptut the final .json file.
+#
+saveAndQuit()
